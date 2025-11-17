@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -29,7 +29,7 @@ namespace ParkingManagementSystem.Implementations
             }
 
             await Task.Delay(1000);
-            var referenceNumber = Guid.NewGuid().ToString().Replace("-", "").Substring(0, 10).ToUpper();
+            string referenceNumber = Guid.NewGuid().ToString().Replace("-", "").Substring(0, 10).ToUpper();
             return new PaymentResult(true, referenceNumber);
         }
     }

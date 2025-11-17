@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -8,7 +8,7 @@ namespace ParkingManagementSystem.Models
 {
     internal class Ticket
     {
-        public Ticket(Guid id, string plateNumber, DateTime from, DateTime to, decimal price,bool isExtend)
+        public Ticket(Guid id, string plateNumber, DateTime from, DateTime to, decimal price, bool isExtend, Guid siteId, string lat, string lng, Guid tariffId)
         {
             Id = id;
             PlateNumber = plateNumber;
@@ -16,31 +16,40 @@ namespace ParkingManagementSystem.Models
             To = to;
             Price = price;
             IsExtend = isExtend;
+            SiteId = siteId;
+            Lat = lat;
+            Long = lng;
+            TariffId = tariffId;
         }
 
-        public Guid Id { get;private set; }
+        public Guid Id { get; private set; }
         public string PlateNumber { get; private set; }
         public DateTime From { get; private set; }
         public DateTime To { get; private set; }
         public decimal Price { get; private set; }
-        public bool IsExtend { get;private set; }
+        public bool IsExtend { get; private set; }
+        public Guid SiteId { get; private set; }
+        public string Lat { get; private set; }
+        public string Long { get; private set; }
+        public Guid TariffId { get; private set; }
 
-        public static Ticket Create(string plateNumber, DateTime from, DateTime to, decimal price)
+        public static Ticket Create(string plateNumber, DateTime from, DateTime to, decimal price, Guid siteId, string lat, string lng, Guid tariffId)
         {
-            return new Ticket(Guid.NewGuid(),plateNumber,from,to,price,false);
+            return new Ticket(Guid.NewGuid(), plateNumber, from, to, price, false, siteId, lat, lng, tariffId);
         }
+
         public Ticket Extend(DateTime newTo, decimal additionalPrice)
         {
-            return new Ticket(this.Id, this.PlateNumber, this.To, newTo,additionalPrice,true);
+            return new Ticket(this.Id, this.PlateNumber, this.To, newTo, additionalPrice, true, this.SiteId, this.Lat, this.Long, this.TariffId);
         }
 
-        /// <summary>
-        /// TODO: Implement method to check if the ticket is extendable
-        /// </summary>
-        /// <returns></returns>
         public bool IsExtendable()
         {
+            DateTime currentTime = DateTime.UtcNow;
+            TimeSpan timeSinceExpiration = currentTime - To;
+            TimeSpan gracePeriod = TimeSpan.FromMinutes(10);
 
+            return timeSinceExpiration.TotalMinutes <= gracePeriod.TotalMinutes && timeSinceExpiration.TotalMinutes >= 0;
         }
     }
 }

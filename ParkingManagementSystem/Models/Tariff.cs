@@ -23,9 +23,20 @@ namespace ParkingManagementSystem.Models
 
         public decimal Calculate(TimeOnly from, TimeOnly to)
         {
+            TimeSpan duration = to - from;
+            double totalHours = Math.Ceiling(duration.TotalHours);
 
+            if (totalHours <= 0)
+                return 0;
+
+            if (totalHours <= 1)
+                return FirstHour;
+
+            decimal firstHourPrice = FirstHour;
+            decimal additionalHoursPrice = (decimal)(totalHours - 1) * AdditionalHour;
+
+            return firstHourPrice + additionalHoursPrice;
         }
 
-            
     }
 }

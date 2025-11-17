@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -8,7 +8,7 @@ using ParkingManagementSystem.Models;
 
 namespace ParkingManagementSystem.Implementations
 {
-    internal class BookingService
+    internal class BookingService : IBookingService
     {
         private readonly IPaymentService _paymentService;
         private readonly IDataBase _database;
@@ -20,45 +20,72 @@ namespace ParkingManagementSystem.Implementations
 
         public async Task<string> BookParkingAsync(string plateNumber, Guid siteId, DateTime from, DateTime to, string cardNumber)
         {
-            ValidateBooking(plateNumber, siteId, from, to);
+            DateTime startTimeUtc = from.ToUniversalTime();
+            DateTime endTimeUtc = to.ToUniversalTime();
 
-            var tariff = GetTariff(siteId);
-            var amount = tariff.Calculate(TimeOnly.FromDateTime(from), TimeOnly.FromDateTime(to));
+            ValidateBooking(plateNumber, siteId, startTimeUtc, endTimeUtc);
 
-            if(amount > 0)
+            Site selectedSite = GetSite(siteId);
+            Tariff siteTariff = GetTariff(siteId);
+            Guid tariffId = siteTariff?.Id ?? Guid.Empty;
+
+            decimal totalPrice = 0;
+            if (siteTariff != null)
             {
-                var paymentResult = await _paymentService.ProcessPaymentAsync(cardNumber, amount);
+                totalPrice = siteTariff.Calculate(TimeOnly.FromDateTime(startTimeUtc), TimeOnly.FromDateTime(endTimeUtc));
+            }
+
+            if (totalPrice > 0)
+            {
+                PaymentResult paymentResult = await _paymentService.ProcessPaymentAsync(cardNumber, totalPrice);
                 if (!paymentResult.IsSuccessful)
                 {
                     throw new Exception("Payment failed. Booking cannot be completed.");
                 }
             }
-            
-            var ticket=Ticket.Create(plateNumber,from,to,amount);
 
-            await _database.SaveTicket(ticket);
+            Ticket newTicket = Ticket.Create(plateNumber, startTimeUtc, endTimeUtc, totalPrice, selectedSite.Id, selectedSite.Lat, selectedSite.Long, tariffId);
 
-            return ticket.Id.ToString();
+            await _database.SaveTicket(newTicket);
+
+            return newTicket.Id.ToString();
         }
 
-        /// <summary>
-        /// Validates the booking details
-        /// </summary>
-        /// <param name="plateNumber"></param>
-        /// <param name="siteId"></param>
-        /// <param name="from"></param>
-        /// <param name="to"></param>
         private void ValidateBooking(string plateNumber, Guid siteId, DateTime from, DateTime to)
         {
+            if (from >= to)
+            {
+                throw new Exception("Start time must be before end time.");
+            }
 
+            DateTime currentUtcTime = DateTime.UtcNow;
+            if (from < currentUtcTime)
+            {
+                throw new Exception("Cannot book parking for past times.");
+            }
 
+            Site requestedSite = GetSite(siteId);
+            if (requestedSite == null)
+            {
+                throw new Exception("Site does not exist.");
+            }
 
+            TimeSpan bookingDuration = to - from;
+            if (bookingDuration.TotalHours > 24)
+            {
+                throw new Exception("Maximum booking duration is 24 hours.");
+            }
+        }
+
+        private Site GetSite(Guid siteId)
+        {
+            return _database.GetSites(null).FirstOrDefault(s => s.Id == siteId)
+                ?? throw new Exception("Site not found.");
         }
 
         private Tariff GetTariff(Guid siteId)
         {
-            return _database.GetTariffs(null).FirstOrDefault(t => t.Site.Id == siteId)
-                ?? throw new Exception("Tariff not found for the specified site.");
+            return _database.GetTariffs(null).FirstOrDefault(t => t.Site.Id == siteId);
         }
 
     }
