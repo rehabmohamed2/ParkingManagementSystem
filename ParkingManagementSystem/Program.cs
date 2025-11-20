@@ -1,4 +1,7 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using ParkingManagementSystem.Abstractions;
+using ParkingManagementSystem.Data;
 using ParkingManagementSystem.Implementations;
 
 namespace ParkingManagementSystem
@@ -7,7 +10,20 @@ namespace ParkingManagementSystem
     {
         static async Task Main(string[] args)
         {
-            IDataBase database = new DataBase();
+            var configuration = new ConfigurationBuilder()
+                .SetBasePath(Directory.GetCurrentDirectory())
+                .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
+                .Build();
+
+            var connectionString = configuration.GetConnectionString("DefaultConnection");
+
+            var optionsBuilder = new DbContextOptionsBuilder<ParkingDbContext>();
+            optionsBuilder.UseSqlServer(connectionString);
+
+            using var database = new ParkingDbContext(optionsBuilder.Options);
+
+            await database.Database.MigrateAsync();
+
             IPaymentService paymentService = new PaymentService();
             IBookingService bookingService = new BookingService(paymentService, database);
 

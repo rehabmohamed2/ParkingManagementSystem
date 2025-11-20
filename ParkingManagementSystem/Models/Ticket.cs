@@ -6,8 +6,10 @@ using System.Threading.Tasks;
 
 namespace ParkingManagementSystem.Models
 {
-    internal class Ticket
+    public class Ticket
     {
+        private Ticket() { }
+
         public Ticket(Guid id, string plateNumber, DateTime from, DateTime to, decimal price, bool isExtend, Guid siteId, string lat, string lng, Guid tariffId)
         {
             Id = id;
@@ -23,15 +25,18 @@ namespace ParkingManagementSystem.Models
         }
 
         public Guid Id { get; private set; }
-        public string PlateNumber { get; private set; }
+        public string PlateNumber { get; private set; } = string.Empty;
         public DateTime From { get; private set; }
         public DateTime To { get; private set; }
         public decimal Price { get; private set; }
         public bool IsExtend { get; private set; }
         public Guid SiteId { get; private set; }
-        public string Lat { get; private set; }
-        public string Long { get; private set; }
+        public string Lat { get; private set; } = string.Empty;
+        public string Long { get; private set; } = string.Empty;
         public Guid TariffId { get; private set; }
+
+        public Site Site { get; private set; } = null!;
+        public Tariff Tariff { get; private set; } = null!;
 
         public static Ticket Create(string plateNumber, DateTime from, DateTime to, decimal price, Guid siteId, string lat, string lng, Guid tariffId)
         {
